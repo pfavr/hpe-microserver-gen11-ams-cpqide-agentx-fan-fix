@@ -83,6 +83,12 @@ The installer creates a systemd drop-in at `/etc/systemd/system/cpqIde.service.d
 
 Pass `NO_RESTART=1` to skip the automatic `systemctl restart`.
 
+## Why This Happens — And Why HPE Should Fix It
+
+The `cpqIde` agent appears to apply a thermal offset (~25 °C) to drive temperatures reported via SMART. This likely originates from a conservative case-to-media thermal compensation, but it produces grossly inflated readings for standard enterprise drives like the Seagate Exos X24, which already report accurate case temperatures via SMART attribute 194. HPE-branded drives (identical hardware, HPE firmware) presumably compensate for this by reporting lower raw values, making third-party drives appear dangerously hot by comparison. HPE doesn't even offer drives at the 24TB capacity this server supports — customers have no choice but to use third-party drives. Reports of this behavior date back to at least 2011, spanning every ProLiant generation from G7 onward — this is not an oversight.
+
+At a minimum, HPE should provide a BIOS or iLO setting to disable or adjust the drive temperature offset, or to exclude drive temperatures from fan control entirely (since if the rest of the system — CPU, chipset, VR, board zones — runs at normal temperatures, the drives are adequately cooled). The current situation forces customers to either tolerate 100% fan speed or resort to community workarounds like this one. A proper fix would actually sell more MicroServers — the Gen11 is excellent hardware let down by an artificial compatibility penalty on standard enterprise drives.
+
 ## License
 
 MIT — see [LICENSE](LICENSE) and [DISCLAIMER](DISCLAIMER.md).
