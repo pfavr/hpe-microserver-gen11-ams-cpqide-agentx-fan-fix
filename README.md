@@ -23,8 +23,9 @@ Owners of HPE ProLiant MicroServer Gen11 systems running Linux with AMS installe
 |---|---|
 | Server | HPE ProLiant MicroServer Gen11 (P75207-425) |
 | CPU | Intel Xeon E-2434 |
-| BIOS | 2.30 (2025-08-07) |
-| BMC | iLO 6 |
+| BIOS | U65 v2.30 (2025-08-07) |
+| iLO | iLO 6, firmware 1.74 |
+| OS | Debian GNU/Linux 13.3 |
 | Drives | Seagate Exos X24 24TB (ST24000NM002H), firmware SE06 |
 | NVMe | Samsung 990 PRO 4TB, firmware 8B2QJXD7 (PCIe riser) |
 
@@ -40,6 +41,16 @@ Then it applies:
 `value := max(0, value - SUBTRACT_AMOUNT)` (32-bit arithmetic)
 
 No other OIDs or types are modified.
+
+## Results
+
+With the fix applied, the **06-AHCI HD Max** temperature sensor in iLO reports a corrected value (40 °C in this example), well below the caution threshold of 72 °C. Without the fix, the inflated reading (~65 °C) would push iLO toward aggressive fan ramping.
+
+![iLO temperature sensors — "06-AHCI HD Max" showing corrected 40 °C](images/ilo-temperatures.png)
+
+As a result, the fan stays at a quiet **20%** instead of spinning up unnecessarily:
+
+![iLO fan status — Fan 1 at 20% speed](images/ilo-fans.png)
 
 ## Build
 
