@@ -1,8 +1,3 @@
-
----
-
-## `DISCLAIMER.md`
-```markdown
 ## Disclaimer
 
 This project modifies process behavior using `LD_PRELOAD` and is provided for experimental and operational workaround purposes.

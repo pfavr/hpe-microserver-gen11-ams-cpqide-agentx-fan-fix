@@ -1,6 +1,6 @@
-// agentx_preload_sync_specific.c
+// agentx_preload.c
 // LD_PRELOAD shim: synchronous (no cross-call buffering) AgentX Response PDU patcher.
-// Patches ONLY the AtaDiskTable "temp-ish" column shown in your debug output.
+// Patches ONLY the cpqIde AtaDiskTable temperature column (OID ...23.1.*).
 //
 // Tracking:
 // - Interposes connect() to detect AF_UNIX filesystem socket connect to TARGET_SOCK.
@@ -13,16 +13,16 @@
 // - Only VarBind type == 66 (GAUGE32)
 // - Only if VarBind OID matches:
 //     1.3.6.1.4.1.232.14.2.4.1.1.23.1.*
-//   (i.e., the specific "23.1.<index>" form you showed; requires at least one more subid after ...23.1)
-// - Then replace 32-bit value with max(0, value - 25)
+//   (requires at least one more subid after ...23.1)
+// - Then replace 32-bit value with max(0, value - SUBTRACT_AMOUNT)
 // - Never changes any lengths; only overwrites the 4-byte value.
 //
 // Build flags:
-// -DDEBUGENABLE=1 : log old/new values when a patch is applied (or would be applied in DRYRUN)
-// -DDRYRUN=1      : do not modify bytes; log only (if DEBUGENABLE=1)
+// -DDEBUG_ENABLE=1 : log old/new values when a patch is applied (or would be applied in DRYRUN)
+// -DDRYRUN=1       : do not modify bytes; log only (if DEBUG_ENABLE=1)
 //
 // Build:
-// cc -fPIC -shared -O2 -Wall -Wextra -pthread -ldl -DDEBUGENABLE=1 -DDRYRUN=1 -o /tmp/agentx_preload.so agentx_preload_sync_specific.c
+// cc -fPIC -shared -O2 -Wall -Wextra -pthread -ldl -DDEBUG_ENABLE=1 -DDRYRUN=1 -o /tmp/agentx_preload.so agentx_preload.c
 //
 // Run:
 // LD_PRELOAD=/tmp/agentx_preload.so /usr/sbin/cpqIde
@@ -51,8 +51,8 @@
 #define SUBTRACT_AMOUNT 25u
 #endif
 
-#ifndef DEBUGENABLE
-#define DEBUGENABLE 0
+#ifndef DEBUG_ENABLE
+#define DEBUG_ENABLE 0
 #endif
 
 #ifndef DRYRUN
@@ -75,7 +75,7 @@ static __thread int tls_in_hook = 0;
 
 // ---- Debug logging without libc recursion ----
 static void dbg_stderr(const char *s) {
-#if DEBUGENABLE
+#if DEBUG_ENABLE
     if (!s) return;
     (void)syscall(SYS_write, 2, s, strlen(s));
 #else
@@ -85,7 +85,7 @@ static void dbg_stderr(const char *s) {
 
 static void dbg_patch_oid_u32(const uint32_t *oid, size_t oid_len,
                              uint32_t oldv, uint32_t newv) {
-#if DEBUGENABLE
+#if DEBUG_ENABLE
     char line[640];
     size_t pos = 0;
 
@@ -129,7 +129,7 @@ static void shim_init(void) {
     real_close   = dlsym(RTLD_NEXT, "close");
 
     if (!real_connect || !real_write || !real_sendto || !real_sendmsg || !real_close) {
-        const char *msg = "agentx_preload_sync_specific: dlsym failed\n";
+        const char *msg = "agentx_preload: dlsym failed\n";
         (void)syscall(SYS_write, 2, msg, strlen(msg));
     }
 }
@@ -150,6 +150,8 @@ static uint16_t load_u16(const uint8_t *b, int network_order) {
     if (network_order) return (uint16_t)(((uint16_t)b[0] << 8) | (uint16_t)b[1]);
     return (uint16_t)(((uint16_t)b[1] << 8) | (uint16_t)b[0]);
 }
+static void store_u32(uint8_t *b, uint32_t v, int network_order)
+    __attribute__((unused));
 static void store_u32(uint8_t *b, uint32_t v, int network_order) {
     if (network_order) {
         b[0] = (uint8_t)(v >> 24);

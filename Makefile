@@ -11,7 +11,7 @@
 # - daemon-reload + restart cpqIde.service (unless NO_RESTART=1)
 #
 # Build flags:
-#   DEBUGENABLE=1  -> logs old/new when patched
+#   DEBUG_ENABLE=1  -> logs old/new when patched
 #   DRYRUN=1       -> logs only, does not modify bytes
 #   SUBTRACT_AMOUNT=25 (default) -> subtraction amount
 
@@ -20,7 +20,7 @@ CFLAGS ?= -O2 -Wall -Wextra -fPIC
 LDFLAGS ?= -shared -pthread -ldl
 
 # Compile-time configuration (can be overridden by env or make VAR=)
-DEBUGENABLE ?= 0
+DEBUG_ENABLE ?= 0
 DRYRUN ?= 0
 SUBTRACT_AMOUNT ?= 25
 
@@ -37,14 +37,14 @@ DROPIN_FILE ?= $(DROPIN_DIR)/10-agentx-preload.conf
 SRC := src/agentx_preload.c
 OUT := $(SONAME)
 
-DEFS := -DDEBUGENABLE=$(DEBUGENABLE) -DDRYRUN=$(DRYRUN) -DSUBTRACT_AMOUNT=$(SUBTRACT_AMOUNT)
+DEFS := -DDEBUG_ENABLE=$(DEBUG_ENABLE) -DDRYRUN=$(DRYRUN) -DSUBTRACT_AMOUNT=$(SUBTRACT_AMOUNT)
 
 .PHONY: all clean install uninstall show-config
 
 all: $(OUT)
 
 show-config:
-	@echo "DEBUGENABLE=$(DEBUGENABLE)"
+	@echo "DEBUG_ENABLE=$(DEBUG_ENABLE)"
 	@echo "DRYRUN=$(DRYRUN)"
 	@echo "SUBTRACT_AMOUNT=$(SUBTRACT_AMOUNT)"
 	@echo "PREFIX=$(PREFIX)"
